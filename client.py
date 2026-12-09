@@ -168,6 +168,82 @@ class CRASHBASHClient(BizHawkClient):
                         [0x01],
                         MAIN_RAM
                     )])
+            
+    # Ensure that we are modifying various in game values at the right time by peeking at specific expected data values
+    # These technically force the game and client into a race condition, but it is currently unavoidable without doing a lot more research
+    async def validate_bonus_timing(self, ctx: "BizHawkClientContext", game_name: str, game_type: str, bonus_count: int) -> bool:
+        num_bonuses_applied = (await bizhawk.read(
+            ctx.bizhawk_ctx, [(Constants.BONUS_APPLICATION_OFFSET, 1, MAIN_RAM)]
+        ))[0]
+        num_bonuses_applied = (int.from_bytes(num_bonuses_applied))
+        if (num_bonuses_applied != 0xFF and num_bonuses_applied >= bonus_count):
+            return False
+        
+        if (game_type == "Ballistix"):
+            # Check P2/P3/P4 lives remaining. If we find the starting values AND the bonus hasn't been applied, do it and check off the bonus for this game
+            p2_lives = (await bizhawk.read(
+                ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P2, 1, MAIN_RAM)]
+            ))[0]
+            p3_lives = (await bizhawk.read(
+                ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P3, 1, MAIN_RAM)]
+            ))[0]
+            p4_lives = (await bizhawk.read(
+                ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P4, 1, MAIN_RAM)]
+            ))[0]
+            if (game_name == "Crashball" and (int.from_bytes(p2_lives)) == 0x0f and (int.from_bytes(p3_lives)) == 0x0f and (int.from_bytes(p4_lives)) == 0x0f):
+                return True
+        return False
+
+
+            
+    async def handle_minigame_bonuses(self, ctx: "BizHawkClientContext", ballistix_bonuses: int, crate_crush_bonuses: int, polar_push_bonuses: int, pogo_pandemonium_bonuses: int, tank_wars_bonuses: int, crash_dash_bonuses: int, medieval_mayhem_bonuses: int, boss_bonuses: int) -> None:
+        # Check first to see if the minigame bonuses option is on, if not, return
+        # jk it's not optional right now
+
+        cur_room = (await bizhawk.read(
+            ctx.bizhawk_ctx, [(Constants.CURRENT_ROOM_OFFSET, 1, MAIN_RAM)]
+        ))[0]
+        cur_room = (int.from_bytes(cur_room))
+        # If we're in a warp room, set the bonuses variable to FF, sentinel value indicating that it is ready to be used again for whatever is next
+        # Warps 1, 2, 3, 4, 5
+        if cur_room == 0x21 or cur_room == 0x22 or cur_room == 0x23 or cur_room == 0x24 or cur_room == 0x25:
+            await bizhawk.write(ctx.bizhawk_ctx, [(
+                Constants.BONUS_APPLICATION_OFFSET,
+                [0xFF],
+                MAIN_RAM
+            )])
+            return
+        
+        # Crashball, Beach Ball, N Ballism, Sky Balls
+        # Just testing on Crashball first
+        if cur_room == 0x0e or cur_room == 0x0f or cur_room == 0x10 or cur_room == 0x11:
+            if ballistix_bonuses > 0 and await self.validate_bonus_timing(ctx, "Crashball", "Ballistix", ballistix_bonuses):
+                new_lives: int = 0x0f
+                for i in range(0, ballistix_bonuses):
+                    new_lives = new_lives - 0x02
+                await bizhawk.write(ctx.bizhawk_ctx, [(
+                    Constants.BALLISTIX_LIVES_OFFSET_P2,
+                    [new_lives],
+                    MAIN_RAM
+                )])
+                await bizhawk.write(ctx.bizhawk_ctx, [(
+                    Constants.BALLISTIX_LIVES_OFFSET_P3,
+                    [new_lives],
+                    MAIN_RAM
+                )])
+                await bizhawk.write(ctx.bizhawk_ctx, [(
+                    Constants.BALLISTIX_LIVES_OFFSET_P4,
+                    [new_lives],
+                    MAIN_RAM
+                )])
+                # And then the applicator check offset
+                await bizhawk.write(ctx.bizhawk_ctx, [(
+                    Constants.BONUS_APPLICATION_OFFSET,
+                    [ballistix_bonuses],
+                    MAIN_RAM
+                )])
+
+    
 
 
     async def game_watcher(self, ctx: "BizHawkClientContext") -> None:
@@ -315,6 +391,14 @@ class CRASHBASHClient(BizHawkClient):
                 warp_3_unlock: bool = False
                 warp_4_unlock: bool = False
                 warp_5_unlock: bool = False
+                ballistix_bonuses: int = 0
+                polar_push_bonuses: int = 0
+                pogo_pandemonium_bonuses: int = 0
+                crate_crush_bonuses: int = 0
+                tank_wars_bonuses: int = 0
+                crash_dash_bonuses: int = 0
+                medieval_mayhem_bonuses: int = 0
+                boss_bonuses: int = 0
 
                 for item in ctx.items_received:
                     if item.item == Constants.TROPHY_ITEM_ID:
@@ -333,9 +417,26 @@ class CRASHBASHClient(BizHawkClient):
                         warp_4_unlock = True
                     elif item.item == Constants.WARP_5_ITEM_ID:
                         warp_5_unlock = True
+                    elif item.item == Constants.BALLISTIX_BUFF_ID:
+                        ballistix_bonuses += 1
+                    elif item.item == Constants.CRATE_CRUSH_BUFF_ID:
+                        crate_crush_bonuses += 1
+                    elif item.item == Constants.POLAR_PUSH_BUFF_ID:
+                        polar_push_bonuses += 1
+                    elif item.item == Constants.POGO_PANDEMONIUM_BUFF_ID:
+                        pogo_pandemonium_bonuses += 1
+                    elif item.item == Constants.TANK_WARS_BUFF_ID:
+                        tank_wars_bonuses += 1
+                    elif item.item == Constants.CRASH_DASH_BUFF_ID:
+                        crash_dash_bonuses += 1
+                    elif item.item == Constants.MEDIEVAL_MAYHEM_BUFF_ID:
+                        medieval_mayhem_bonuses += 1
+                    elif item.item == Constants.BOSSES_BUFF_ID:
+                        boss_bonuses += 1
 
                 await self.update_reward_amounts(ctx, trophy_count, gem_count, crystal_count, gold_relic_count, plat_relic_count)
                 await self.update_warp_unlocks(ctx, warp_2_unlock, warp_3_unlock, warp_4_unlock, warp_5_unlock)
+                await self.handle_minigame_bonuses(ctx, ballistix_bonuses, crate_crush_bonuses, polar_push_bonuses, pogo_pandemonium_bonuses, tank_wars_bonuses, crash_dash_bonuses, medieval_mayhem_bonuses, boss_bonuses)
         except bizhawk.RequestFailedError:
             # The connector didn't respond, exit the handler then return to the main loop to reconnect
             pass
