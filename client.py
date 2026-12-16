@@ -172,11 +172,25 @@ class CRASHBASHClient(BizHawkClient):
     # Ensure that we are modifying various in game values at the right time by peeking at specific expected data values
     # These technically force the game and client into a race condition, but it is currently unavoidable without doing a lot more research
     async def validate_bonus_timing(self, ctx: "BizHawkClientContext", game_number: int, challenge_type: int, bonus_count: int) -> bool:
-        num_bonuses_applied = (await bizhawk.read(
+        # countdown state is looking for an x10 value so we know when to write the bonuses safely.
+        # A bit of a race for the client against the clock. Will have to mention this in the documentation until its coded better into game functionality
+        countdown_state = (await bizhawk.read(
+            ctx.bizhawk_ctx, [(Constants.COUNTDOWN_STATE_OFFSET, 1, MAIN_RAM)]
+        ))[0]
+        countdown_state = (int.from_bytes(countdown_state))
+        if (countdown_state != 16): #x10 == 16 dec
+            return False
+        
+        bonuses_applied = (await bizhawk.read(
             ctx.bizhawk_ctx, [(Constants.BONUS_APPLICATION_OFFSET, 1, MAIN_RAM)]
         ))[0]
-        num_bonuses_applied = (int.from_bytes(num_bonuses_applied))
-        if (num_bonuses_applied != 0xFF and num_bonuses_applied >= bonus_count):
+        bonuses_applied = (int.from_bytes(bonuses_applied))
+
+        rounds_completed = await self.get_num_completed_rounds(ctx)
+
+        check_bonuses_rounds = (rounds_completed * 16) + bonus_count
+
+        if (bonuses_applied != 0xFF and  bonuses_applied >= check_bonuses_rounds):
             return False
         
         # Ballistix, no challenge type check required here
@@ -219,10 +233,6 @@ class CRASHBASHClient(BizHawkClient):
             p4_health = (await bizhawk.read(
                 ctx.bizhawk_ctx, [(Constants.CRATE_BASH_HEALTH_OFFSET_P4, 1, MAIN_RAM)]
             ))[0]
-            # Debugging
-            from CommonClient import logger
-            logger.info("p3 hp")
-            logger.info(p3_health)
             # No game type check needed, opponents always have the same starting total no matter the mode
             if ((int.from_bytes(p2_health)) == 0x14 and (int.from_bytes(p3_health)) == 0x14 and (int.from_bytes(p4_health)) == 0x14):
                     return True
@@ -243,11 +253,27 @@ class CRASHBASHClient(BizHawkClient):
         return False
 
     async def write_bonus_applicator(self, ctx: "BizHawkClientContext", value: int) -> None:
-        await bizhawk.write(ctx.bizhawk_ctx, [(
-            Constants.BONUS_APPLICATION_OFFSET,
-            [value],
-            MAIN_RAM
-        )])
+        # Don't bother writing or grabbing rounds data if we're just writing our sentinel xFF value
+        if (value != 0xFF):
+            rounds = await self.get_num_completed_rounds(ctx)
+            rounds = rounds * 16 # Shifts the single digit value of rounds into the tens column for when we write it to memory
+            await bizhawk.write(ctx.bizhawk_ctx, [(
+                Constants.BONUS_APPLICATION_OFFSET,
+                [rounds + value],
+                MAIN_RAM
+            )])
+        else:
+            await bizhawk.write(ctx.bizhawk_ctx, [(
+                Constants.BONUS_APPLICATION_OFFSET,
+                [value],
+                MAIN_RAM
+            )])
+
+    async def get_num_completed_rounds(self, ctx: "BizHawkClientContext") -> int:
+        rounds = (await bizhawk.read(
+            ctx.bizhawk_ctx, [(Constants.ROUND_WINS_OFFSET, 4, MAIN_RAM)]
+        ))[0]
+        return rounds[0] + rounds[1] + rounds[2] + rounds[3]
 
     async def write_ballistix_bonus(self, ctx: "BizHawkClientContext", new_lives: int) -> None:
         # Reduce opponent life count to new_lives

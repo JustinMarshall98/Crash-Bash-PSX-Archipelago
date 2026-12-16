@@ -16,6 +16,8 @@ class Constants:
     CURRENT_ROOM_OFFSET: int = 0x5a648
     CURRENT_CHALLENGE_TYPE_OFFSET: int = 0x5a646 #0x14 = Trophy, 0x44 Gem, 0x84 Crystal, 0x24 Gold Relic, 0x2C Platinum Relic
     BONUS_APPLICATION_OFFSET: int = 0xAE3F0
+    COUNTDOWN_STATE_OFFSET: int = 0x5a645 #0x10 means active
+    ROUND_WINS_OFFSET: int = 0x5a6E0 # first byte is p1, next byte is p2, etc
 
     WARP_2_OFFSET: int = 0x5A781
     WARP_3_OFFSET: int = 0x5A793
