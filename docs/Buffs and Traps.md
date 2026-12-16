@@ -5,8 +5,8 @@
 
 ### Ballistix
 You'll start with 2 additional lives for each Progressive Ballistix Buff.
-### Crate Crush
-Your opponents will start with a bit less health for each Progressive Crate Crush Buff.
+### Crate Bash
+Your opponents will start with a bit less health for each Progressive Crate Bash Buff.
 ### Polar Push
 You'll start with 10 seconds more on the clock for each Progressive Polar Push Buff.
 ### Pogo Pandemonium

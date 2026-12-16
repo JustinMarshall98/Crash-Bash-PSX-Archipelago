@@ -20,7 +20,7 @@ item_id_to_item_name[Constants.WARP_4_ITEM_ID] = str(all_warp_unlocks[3])
 item_id_to_item_name[Constants.WARP_5_ITEM_ID] = str(all_warp_unlocks[4])
 
 item_id_to_item_name[Constants.BALLISTIX_BUFF_ID] = str(all_minigame_buffs[0])
-item_id_to_item_name[Constants.CRATE_CRUSH_BUFF_ID] = str(all_minigame_buffs[1])
+item_id_to_item_name[Constants.CRATE_BASH_BUFF_ID] = str(all_minigame_buffs[1])
 item_id_to_item_name[Constants.POLAR_PUSH_BUFF_ID] = str(all_minigame_buffs[2])
 item_id_to_item_name[Constants.POGO_PANDEMONIUM_BUFF_ID] = str(all_minigame_buffs[3])
 item_id_to_item_name[Constants.TANK_WARS_BUFF_ID] = str(all_minigame_buffs[4])

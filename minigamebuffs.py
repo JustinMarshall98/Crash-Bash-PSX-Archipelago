@@ -16,7 +16,7 @@ class MinigameBuff:
     
 all_minigame_buffs: typing.Tuple[MinigameBuff, ...] = (
     MinigameBuff(0, "Ballistix"),
-    MinigameBuff(1, "Crate Crush"),
+    MinigameBuff(1, "Crate Bash"),
     MinigameBuff(2, "Polar Push"),
     MinigameBuff(3, "Pogo Pandemonium"),
     MinigameBuff(4, "Tank Wars"),

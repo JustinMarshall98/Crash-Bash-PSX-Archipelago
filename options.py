@@ -40,6 +40,7 @@ class IncludeGoldRelics(DefaultOffToggle):
 
 class IncludePlatinumRelics(DefaultOffToggle):
     """
+    Requires IncludeGoldRelics On.
     Platinum Relic challenges will become locations.
     These locations will allow more minigame buff items to generate for your world
     as the platinum relic items are currently useless and are not included.
@@ -61,7 +62,7 @@ class IncludeMinigameBuffs(Choice):
     If the option is off, wumpa filler will be generated instead.
     Please refer to the Buffs and Traps doc for more information on the bonuses.
     IMPORTANT: If playing 2 player Adventure mode, select buffs_on_2p, otherwise
-    player 2 will be negatively effected by the minigame buffs.
+    player 2 may be negatively effected by the minigame buffs.
     """
     display_name = "Include Minigame Buff"
     option_buffs_on = 0

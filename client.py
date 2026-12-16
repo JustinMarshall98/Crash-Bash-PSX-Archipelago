@@ -219,6 +219,10 @@ class CRASHBASHClient(BizHawkClient):
             p4_health = (await bizhawk.read(
                 ctx.bizhawk_ctx, [(Constants.CRATE_BASH_HEALTH_OFFSET_P4, 1, MAIN_RAM)]
             ))[0]
+            # Debugging
+            from CommonClient import logger
+            logger.info("p3 hp")
+            logger.info(p3_health)
             # No game type check needed, opponents always have the same starting total no matter the mode
             if ((int.from_bytes(p2_health)) == 0x14 and (int.from_bytes(p3_health)) == 0x14 and (int.from_bytes(p4_health)) == 0x14):
                     return True
@@ -300,7 +304,7 @@ class CRASHBASHClient(BizHawkClient):
         # If we're in a warp room, set the bonuses variable to FF, sentinel value indicating that it is ready to be used again for whatever is next
         # Warps 1, 2, 3, 4, 5
         if cur_room == 0x21 or cur_room == 0x22 or cur_room == 0x23 or cur_room == 0x24 or cur_room == 0x25:
-            await self.write_bonus_applicator(0xFF)
+            await self.write_bonus_applicator(ctx, 0xFF)
             return
         
         # Crashball, Beach Ball, N Ballism, Sky Balls
@@ -313,24 +317,24 @@ class CRASHBASHClient(BizHawkClient):
                 new_lives = (int.from_bytes(new_lives))
                 for i in range(0, ballistix_bonuses):
                     new_lives = new_lives - 0x02
-                await self.write_ballistix_bonus(new_lives)
+                await self.write_ballistix_bonus(ctx, new_lives)
                 # And then the applicator check offset updated so that we don't write this more than once per minigame
-                await self.write_bonus_applicator(ballistix_bonuses)
+                await self.write_bonus_applicator(ctx, ballistix_bonuses)
 
         # Jungle Bash, Space Bash, Snow Bash, Drain Bash
         # Same bonus applied to all Crate Bash games in all modes
-        if cur_room == 0x0e or cur_room == 0x0f or cur_room == 0x10 or cur_room == 0x11:
+        if cur_room == 0x00 or cur_room == 0x01 or cur_room == 0x02 or cur_room == 0x03:
             if crate_bash_bonuses > 0 and await self.validate_bonus_timing(ctx, cur_room, challenge_type, crate_bash_bonuses):
                 # Read p3 health, then reduce based on bonuses
                 new_health = (await bizhawk.read(
-                    ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P3, 1, MAIN_RAM)]
+                    ctx.bizhawk_ctx, [(Constants.CRATE_BASH_HEALTH_OFFSET_P3, 1, MAIN_RAM)]
                 ))[0]
                 new_health = (int.from_bytes(new_health))
-                for i in range(0, ballistix_bonuses):
+                for i in range(0, crate_bash_bonuses):
                     new_health = new_health - 0x01
-                await self.write_crate_bash_bonus(new_health)
+                await self.write_crate_bash_bonus(ctx, new_health)
                 # And then the applicator check offset updated so that we don't write this more than once per minigame
-                await self.write_bonus_applicator(ballistix_bonuses)
+                await self.write_bonus_applicator(ctx, crate_bash_bonuses)
 
 
     

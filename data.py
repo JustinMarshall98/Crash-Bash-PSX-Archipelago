@@ -47,21 +47,21 @@ for game in pogo_pandemonium:
     pogo_pandemonium_locations.append(get_location_name_for_crystal(game))
     pogo_pandemonium_locations.append(get_location_name_for_gold_relic(game))
     #pogo_pandemonium_locations.append(get_location_name_for_plat_relic(game))
-#Crate Crush
-crate_crush: list[Minigame] = [
+#Crate Bash
+crate_bash: list[Minigame] = [
     all_minigames[0],
     all_minigames[1],
     all_minigames[2],
     all_minigames[3]
 ]
-crate_crush_locations: list[str] = []
-for game in crate_crush:
+crate_bash_locations: list[str] = []
+for game in crate_bash:
     for round in range(3):
-        crate_crush_locations.append(get_location_name_for_trophy(game, round + 1))
-    crate_crush_locations.append(get_location_name_for_gem(game))
-    crate_crush_locations.append(get_location_name_for_crystal(game))
-    crate_crush_locations.append(get_location_name_for_gold_relic(game))
-    #crate_crush_locations.append(get_location_name_for_plat_relic(game))
+        crate_bash_locations.append(get_location_name_for_trophy(game, round + 1))
+    crate_bash_locations.append(get_location_name_for_gem(game))
+    crate_bash_locations.append(get_location_name_for_crystal(game))
+    crate_bash_locations.append(get_location_name_for_gold_relic(game))
+    #crate_bash_locations.append(get_location_name_for_plat_relic(game))
 #Tank Wars
 tank_wars: list[Minigame] = [
     all_minigames[5],
@@ -256,7 +256,7 @@ location_groups = {
     "Ballistix": ballistix_locations,
     "Polar Push": polar_push_locations,
     "Pogo Pandemonium": pogo_pandemonium_locations,
-    "Crate Crush": crate_crush_locations,
+    "Crate Bash": crate_bash_locations,
     "Tank Wars": tank_wars_locations,
     "Crash Dash": crash_dash_locations,
     "Medieval Mayhem": medieval_mayhem_locations,

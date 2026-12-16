@@ -544,7 +544,7 @@ class CRASHBASHWorld(World):
             if even_game_buffs == 0:
                 itempool += [self.create_item(Constants.BALLISTIX_BUFF_NAME)]
             elif even_game_buffs == 1:
-                itempool += [self.create_item(Constants.CRATE_CRUSH_BUFF_NAME)]
+                itempool += [self.create_item(Constants.CRATE_BASH_BUFF_NAME)]
             elif even_game_buffs == 2:
                 itempool += [self.create_item(Constants.POLAR_PUSH_BUFF_NAME)]
             elif even_game_buffs == 3:
