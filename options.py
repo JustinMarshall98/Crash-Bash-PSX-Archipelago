@@ -52,6 +52,22 @@ class IncludeTraps(DefaultOffToggle):
     For more information, check out the Buffs and Traps doc.
     """
     display_name = "Include Traps"
+
+class IncludeMinigameBuffs(Choice):
+    """
+    Decides whether items that give the player buffs to make beating minigames easier
+    will generate or not. The number generated is based on how much extra space there
+    is created by the options above.
+    If the option is off, wumpa filler will be generated instead.
+    Please refer to the Buffs and Traps doc for more information on the bonuses.
+    IMPORTANT: If playing 2 player Adventure mode, select buffs_on_2p, otherwise
+    player 2 will be negatively effected by the minigame buffs.
+    """
+    display_name = "Include Minigame Buff"
+    option_buffs_on = 0
+    option_buffs_on_2p = 1
+    option_buffs_off = 2
+    default = 0
     
 
 @dataclass
@@ -61,6 +77,7 @@ class CRASHBASHOptions(PerGameCommonOptions):
     includegold: IncludeGoldRelics
     includeplat: IncludePlatinumRelics
     includetrap: IncludeTraps
+    includebuffs: IncludeMinigameBuffs
       
     def serialize(self) -> typing.Dict[str, int]:
         return_dict: typing.Dict[str, int] = {}

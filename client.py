@@ -171,7 +171,7 @@ class CRASHBASHClient(BizHawkClient):
             
     # Ensure that we are modifying various in game values at the right time by peeking at specific expected data values
     # These technically force the game and client into a race condition, but it is currently unavoidable without doing a lot more research
-    async def validate_bonus_timing(self, ctx: "BizHawkClientContext", game_name: str, game_type: str, bonus_count: int) -> bool:
+    async def validate_bonus_timing(self, ctx: "BizHawkClientContext", game_number: int, challenge_type: int, bonus_count: int) -> bool:
         num_bonuses_applied = (await bizhawk.read(
             ctx.bizhawk_ctx, [(Constants.BONUS_APPLICATION_OFFSET, 1, MAIN_RAM)]
         ))[0]
@@ -179,7 +179,8 @@ class CRASHBASHClient(BizHawkClient):
         if (num_bonuses_applied != 0xFF and num_bonuses_applied >= bonus_count):
             return False
         
-        if (game_type == "Ballistix"):
+        # Ballistix, no challenge type check required here
+        if (game_number == 0x0e or game_number == 0x0f or game_number == 0x10 or game_number == 0x11):
             # Check P2/P3/P4 lives remaining. If we find the starting values AND the bonus hasn't been applied, do it and check off the bonus for this game
             p2_lives = (await bizhawk.read(
                 ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P2, 1, MAIN_RAM)]
@@ -190,13 +191,101 @@ class CRASHBASHClient(BizHawkClient):
             p4_lives = (await bizhawk.read(
                 ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P4, 1, MAIN_RAM)]
             ))[0]
-            if (game_name == "Crashball" and (int.from_bytes(p2_lives)) == 0x0f and (int.from_bytes(p3_lives)) == 0x0f and (int.from_bytes(p4_lives)) == 0x0f):
-                return True
+            if (game_number == 0x0e): # "Crashball"
+                # No game type check needed, opponents always have the same starting total no matter the mode
+                if ((int.from_bytes(p2_lives)) == 0x0f and (int.from_bytes(p3_lives)) == 0x0f and (int.from_bytes(p4_lives)) == 0x0f):
+                        return True
+            elif (game_number == 0x0f): # "Beach Ball"
+                # No game type check needed, opponents always have the same starting total no matter the mode
+                if ((int.from_bytes(p2_lives)) == 0x0c and (int.from_bytes(p3_lives)) == 0x0c and (int.from_bytes(p4_lives)) == 0x0c):
+                        return True
+            elif (game_number == 0x10): # "N. Ballism"
+                # No game type check needed, opponents always have the same starting total no matter the mode
+                if ((int.from_bytes(p2_lives)) == 0x14 and (int.from_bytes(p3_lives)) == 0x14 and (int.from_bytes(p4_lives)) == 0x14):
+                        return True
+            elif (game_number == 0x11): # "Sky Balls"
+                # No game type check needed, opponents always have the same starting total no matter the mode
+                if ((int.from_bytes(p2_lives)) == 0x14 and (int.from_bytes(p3_lives)) == 0x14 and (int.from_bytes(p4_lives)) == 0x14):
+                        return True
+        # Crate Bash
+        elif (game_number == 0x00 or game_number == 0x01 or game_number == 0x02 or game_number == 0x03):
+            # Check P2/P3/P4 health remaining. If we find the starting values AND the bonus hasn't been applied, do it and check off the bonus for this game
+            p2_health = (await bizhawk.read(
+                ctx.bizhawk_ctx, [(Constants.CRATE_BASH_HEALTH_OFFSET_P2, 1, MAIN_RAM)]
+            ))[0]
+            p3_health = (await bizhawk.read(
+                ctx.bizhawk_ctx, [(Constants.CRATE_BASH_HEALTH_OFFSET_P3, 1, MAIN_RAM)]
+            ))[0]
+            p4_health = (await bizhawk.read(
+                ctx.bizhawk_ctx, [(Constants.CRATE_BASH_HEALTH_OFFSET_P4, 1, MAIN_RAM)]
+            ))[0]
+            # No game type check needed, opponents always have the same starting total no matter the mode
+            if ((int.from_bytes(p2_health)) == 0x14 and (int.from_bytes(p3_health)) == 0x14 and (int.from_bytes(p4_health)) == 0x14):
+                    return True
+                
+
+
+
+
+
+
+                #if (game_type == "Trophy" or game_type == "Crystal" or game_type == "Gold Relic" or game_type == "Platinum Relic"):
+                #    if ((int.from_bytes(p2_lives)) == 0x0f and (int.from_bytes(p3_lives)) == 0x0f and (int.from_bytes(p4_lives)) == 0x0f):
+                #        return True
+                #elif (game_type == "Gem"):
+                #    if ((int.from_bytes(p2_lives)) == 0x0f and (int.from_bytes(p3_lives)) == 0x0f and (int.from_bytes(p4_lives)) == 0x0f):
+                #        return True
+        
         return False
 
+    async def write_bonus_applicator(self, ctx: "BizHawkClientContext", value: int) -> None:
+        await bizhawk.write(ctx.bizhawk_ctx, [(
+            Constants.BONUS_APPLICATION_OFFSET,
+            [value],
+            MAIN_RAM
+        )])
 
+    async def write_ballistix_bonus(self, ctx: "BizHawkClientContext", new_lives: int) -> None:
+        # Reduce opponent life count to new_lives
+        # Don't reduce player 2 if buffs 2p mode is on
+        if ctx.slot_data[Constants.GAME_OPTIONS_KEY]['includebuffs'] == 0:
+            await bizhawk.write(ctx.bizhawk_ctx, [(
+                Constants.BALLISTIX_LIVES_OFFSET_P2,
+                [new_lives],
+                MAIN_RAM
+            )])
+        await bizhawk.write(ctx.bizhawk_ctx, [(
+            Constants.BALLISTIX_LIVES_OFFSET_P3,
+            [new_lives],
+            MAIN_RAM
+        )])
+        await bizhawk.write(ctx.bizhawk_ctx, [(
+            Constants.BALLISTIX_LIVES_OFFSET_P4,
+            [new_lives],
+            MAIN_RAM
+        )])
+
+    async def write_crate_bash_bonus(self, ctx: "BizHawkClientContext", new_health: int) -> None:
+        # Reduce opponent life count to new_health
+        # Don't reduce player 2 if buffs 2p mode is on
+        if ctx.slot_data[Constants.GAME_OPTIONS_KEY]['includebuffs'] == 0:
+            await bizhawk.write(ctx.bizhawk_ctx, [(
+                Constants.CRATE_BASH_HEALTH_OFFSET_P2,
+                [new_health],
+                MAIN_RAM
+            )])
+        await bizhawk.write(ctx.bizhawk_ctx, [(
+            Constants.CRATE_BASH_HEALTH_OFFSET_P3,
+            [new_health],
+            MAIN_RAM
+        )])
+        await bizhawk.write(ctx.bizhawk_ctx, [(
+            Constants.CRATE_BASH_HEALTH_OFFSET_P4,
+            [new_health],
+            MAIN_RAM
+        )])
             
-    async def handle_minigame_bonuses(self, ctx: "BizHawkClientContext", ballistix_bonuses: int, crate_crush_bonuses: int, polar_push_bonuses: int, pogo_pandemonium_bonuses: int, tank_wars_bonuses: int, crash_dash_bonuses: int, medieval_mayhem_bonuses: int, boss_bonuses: int) -> None:
+    async def handle_minigame_bonuses(self, ctx: "BizHawkClientContext", ballistix_bonuses: int, crate_bash_bonuses: int, polar_push_bonuses: int, pogo_pandemonium_bonuses: int, tank_wars_bonuses: int, crash_dash_bonuses: int, medieval_mayhem_bonuses: int, boss_bonuses: int) -> None:
         # Check first to see if the minigame bonuses option is on, if not, return
         # jk it's not optional right now
 
@@ -204,44 +293,45 @@ class CRASHBASHClient(BizHawkClient):
             ctx.bizhawk_ctx, [(Constants.CURRENT_ROOM_OFFSET, 1, MAIN_RAM)]
         ))[0]
         cur_room = (int.from_bytes(cur_room))
+        challenge_type = (await bizhawk.read(
+            ctx.bizhawk_ctx, [(Constants.CURRENT_ROOM_OFFSET, 1, MAIN_RAM)]
+        ))[0]
+        challenge_type = (int.from_bytes(challenge_type))
         # If we're in a warp room, set the bonuses variable to FF, sentinel value indicating that it is ready to be used again for whatever is next
         # Warps 1, 2, 3, 4, 5
         if cur_room == 0x21 or cur_room == 0x22 or cur_room == 0x23 or cur_room == 0x24 or cur_room == 0x25:
-            await bizhawk.write(ctx.bizhawk_ctx, [(
-                Constants.BONUS_APPLICATION_OFFSET,
-                [0xFF],
-                MAIN_RAM
-            )])
+            await self.write_bonus_applicator(0xFF)
             return
         
         # Crashball, Beach Ball, N Ballism, Sky Balls
-        # Just testing on Crashball first
         if cur_room == 0x0e or cur_room == 0x0f or cur_room == 0x10 or cur_room == 0x11:
-            if ballistix_bonuses > 0 and await self.validate_bonus_timing(ctx, "Crashball", "Ballistix", ballistix_bonuses):
-                new_lives: int = 0x0f
+            if ballistix_bonuses > 0 and await self.validate_bonus_timing(ctx, cur_room, challenge_type, ballistix_bonuses):
+                # Read p3 lives, then reduce based on bonuses
+                new_lives = (await bizhawk.read(
+                    ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P3, 1, MAIN_RAM)]
+                ))[0]
+                new_lives = (int.from_bytes(new_lives))
                 for i in range(0, ballistix_bonuses):
                     new_lives = new_lives - 0x02
-                await bizhawk.write(ctx.bizhawk_ctx, [(
-                    Constants.BALLISTIX_LIVES_OFFSET_P2,
-                    [new_lives],
-                    MAIN_RAM
-                )])
-                await bizhawk.write(ctx.bizhawk_ctx, [(
-                    Constants.BALLISTIX_LIVES_OFFSET_P3,
-                    [new_lives],
-                    MAIN_RAM
-                )])
-                await bizhawk.write(ctx.bizhawk_ctx, [(
-                    Constants.BALLISTIX_LIVES_OFFSET_P4,
-                    [new_lives],
-                    MAIN_RAM
-                )])
-                # And then the applicator check offset
-                await bizhawk.write(ctx.bizhawk_ctx, [(
-                    Constants.BONUS_APPLICATION_OFFSET,
-                    [ballistix_bonuses],
-                    MAIN_RAM
-                )])
+                await self.write_ballistix_bonus(new_lives)
+                # And then the applicator check offset updated so that we don't write this more than once per minigame
+                await self.write_bonus_applicator(ballistix_bonuses)
+
+        # Jungle Bash, Space Bash, Snow Bash, Drain Bash
+        # Same bonus applied to all Crate Bash games in all modes
+        if cur_room == 0x0e or cur_room == 0x0f or cur_room == 0x10 or cur_room == 0x11:
+            if crate_bash_bonuses > 0 and await self.validate_bonus_timing(ctx, cur_room, challenge_type, crate_bash_bonuses):
+                # Read p3 health, then reduce based on bonuses
+                new_health = (await bizhawk.read(
+                    ctx.bizhawk_ctx, [(Constants.BALLISTIX_LIVES_OFFSET_P3, 1, MAIN_RAM)]
+                ))[0]
+                new_health = (int.from_bytes(new_health))
+                for i in range(0, ballistix_bonuses):
+                    new_health = new_health - 0x01
+                await self.write_crate_bash_bonus(new_health)
+                # And then the applicator check offset updated so that we don't write this more than once per minigame
+                await self.write_bonus_applicator(ballistix_bonuses)
+
 
     
 
@@ -394,7 +484,7 @@ class CRASHBASHClient(BizHawkClient):
                 ballistix_bonuses: int = 0
                 polar_push_bonuses: int = 0
                 pogo_pandemonium_bonuses: int = 0
-                crate_crush_bonuses: int = 0
+                crate_bash_bonuses: int = 0
                 tank_wars_bonuses: int = 0
                 crash_dash_bonuses: int = 0
                 medieval_mayhem_bonuses: int = 0
@@ -419,8 +509,8 @@ class CRASHBASHClient(BizHawkClient):
                         warp_5_unlock = True
                     elif item.item == Constants.BALLISTIX_BUFF_ID:
                         ballistix_bonuses += 1
-                    elif item.item == Constants.CRATE_CRUSH_BUFF_ID:
-                        crate_crush_bonuses += 1
+                    elif item.item == Constants.CRATE_BASH_BUFF_ID:
+                        crate_bash_bonuses += 1
                     elif item.item == Constants.POLAR_PUSH_BUFF_ID:
                         polar_push_bonuses += 1
                     elif item.item == Constants.POGO_PANDEMONIUM_BUFF_ID:
@@ -436,7 +526,8 @@ class CRASHBASHClient(BizHawkClient):
 
                 await self.update_reward_amounts(ctx, trophy_count, gem_count, crystal_count, gold_relic_count, plat_relic_count)
                 await self.update_warp_unlocks(ctx, warp_2_unlock, warp_3_unlock, warp_4_unlock, warp_5_unlock)
-                await self.handle_minigame_bonuses(ctx, ballistix_bonuses, crate_crush_bonuses, polar_push_bonuses, pogo_pandemonium_bonuses, tank_wars_bonuses, crash_dash_bonuses, medieval_mayhem_bonuses, boss_bonuses)
+                if ctx.slot_data[Constants.GAME_OPTIONS_KEY]['includebuffs'] < 2:
+                    await self.handle_minigame_bonuses(ctx, ballistix_bonuses, crate_bash_bonuses, polar_push_bonuses, pogo_pandemonium_bonuses, tank_wars_bonuses, crash_dash_bonuses, medieval_mayhem_bonuses, boss_bonuses)
         except bizhawk.RequestFailedError:
             # The connector didn't respond, exit the handler then return to the main loop to reconnect
             pass

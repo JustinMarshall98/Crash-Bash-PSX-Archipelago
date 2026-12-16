@@ -14,6 +14,7 @@ class Constants:
 
     ADVENTURE_MODE_VERIFICATION_OFFSET: int = 0x5A671
     CURRENT_ROOM_OFFSET: int = 0x5a648
+    CURRENT_CHALLENGE_TYPE_OFFSET: int = 0x5a646 #0x14 = Trophy, 0x44 Gem, 0x84 Crystal, 0x24 Gold Relic, 0x2C Platinum Relic
     BONUS_APPLICATION_OFFSET: int = 0xAE3F0
 
     WARP_2_OFFSET: int = 0x5A781
@@ -36,9 +37,15 @@ class Constants:
     BEARMINATOR_LOCATION_OFFSET: int = 0x5A792
     OXIDE_RIDE_LOCATION_OFFSET: int = 0x5A79B
 
+    BALLISTIX_LIVES_OFFSET_P1: int = 0x09d57c
     BALLISTIX_LIVES_OFFSET_P2: int = 0x09D5E8
     BALLISTIX_LIVES_OFFSET_P3: int = 0x09D654
     BALLISTIX_LIVES_OFFSET_P4: int = 0x09D6C0
+
+    CRATE_BASH_HEALTH_OFFSET_P1: int = 0x09D562
+    CRATE_BASH_HEALTH_OFFSET_P2: int = 0x09D5CE
+    CRATE_BASH_HEALTH_OFFSET_P3: int = 0x09D63A
+    CRATE_BASH_HEALTH_OFFSET_P4: int = 0x09D6A6
 
     WARP_1_ITEM_ID: int = 0x02
     WARP_2_ITEM_ID: int = 0x03
@@ -51,7 +58,7 @@ class Constants:
     GOLD_RELIC_ITEM_ID: int = 0x0A
     PLAT_RELIC_ITEM_ID: int = 0x0B
     BALLISTIX_BUFF_ID: int = 0x10
-    CRATE_CRUSH_BUFF_ID: int = 0x11
+    CRATE_BASH_BUFF_ID: int = 0x11
     POLAR_PUSH_BUFF_ID: int = 0x12
     POGO_PANDEMONIUM_BUFF_ID: int = 0x13
     TANK_WARS_BUFF_ID: int = 0x14
@@ -65,7 +72,7 @@ class Constants:
     GOLD_RELIC_ITEM_NAME: str = "Gold Relic"
     PLAT_RELIC_ITEM_NAME: str = "Platinum Relic"
     BALLISTIX_BUFF_NAME: str = "Progressive Ballistix Buff"
-    CRATE_CRUSH_BUFF_NAME: str = "Progressive Crate Crush Buff"
+    CRATE_BASH_BUFF_NAME: str = "Progressive Crate Bash Buff"
     POLAR_PUSH_BUFF_NAME: str = "Progressive Polar Push Buff"
     POGO_PANDEMONIUM_BUFF_NAME: str = "Progressive Pogo Pandemonium Buff"
     TANK_WARS_BUFF_NAME: str = "Progressive Tank Wars Buff"
